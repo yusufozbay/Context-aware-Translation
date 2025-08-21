@@ -26,7 +26,7 @@ const Header: React.FC<HeaderProps> = ({
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-800">ContextTranslate</h1>
-              <p className="text-sm text-slate-600">Gemini AI-Powered Context Translation</p>
+              <p className="text-sm text-slate-600">AI-Powered Context Translation</p>
             </div>
           </div>
 

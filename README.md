@@ -1,10 +1,10 @@
-# ContextTranslate - Gemini AI-Powered Translation App
+# ContextTranslate - AI-Powered Translation App
 
-A sophisticated React TypeScript application that provides context-aware translation using Google's Gemini AI. The app analyzes surrounding text to deliver accurate translations based on contextual meaning, cultural nuances, and domain-specific terminology.
+A sophisticated React TypeScript application that provides context-aware translation using Hugging Face AI models. The app analyzes surrounding text to deliver accurate translations based on contextual meaning, cultural nuances, and domain-specific terminology.
 
 ## 🚀 Features
 
-- **AI-Powered Context Analysis**: Uses Gemini 2.0 Flash for intelligent context understanding
+- **AI-Powered Context Analysis**: Uses Hugging Face models for intelligent context understanding
 - **Multi-Language Support**: 10 languages with flag icons and easy language pair selection
 - **Smart Text Selection**: Interactive text selection with pre-loaded sample texts across different domains
 - **Vocabulary Management**: Personal vocabulary collection with context and examples
@@ -17,12 +17,12 @@ A sophisticated React TypeScript application that provides context-aware transla
 - **Build System**: Vite
 - **Styling**: Tailwind CSS
 - **Icons**: Lucide React
-- **AI**: Google Generative AI (Gemini 2.0 Flash)
+- **AI**: Hugging Face Inference API
 
 ## 📋 Prerequisites
 
 - Node.js 16+ and npm
-- Google AI Studio API key ([Get one here](https://aistudio.google.com/app/apikey))
+- Hugging Face API token ([Get one here](https://huggingface.co/settings/tokens))
 
 ## 🔧 Installation
 
@@ -42,8 +42,8 @@ A sophisticated React TypeScript application that provides context-aware transla
    # Copy the example environment file
    cp .env.example .env
    
-   # Edit .env and add your Gemini API key
-   VITE_GEMINI_API_KEY=your_actual_api_key_here
+   # Edit .env and add your Hugging Face API token
+   VITE_HUGGINGFACE_API_KEY=your_actual_api_key_here
    ```
 
 4. **Start development server**
@@ -101,7 +101,7 @@ src/
 │   ├── VocabularyPanel.tsx    # Vocabulary management
 │   └── LanguageSelector.tsx   # Language pair selection
 ├── utils/
-│   └── translationService.ts  # Gemini AI integration
+│   └── translationService.ts  # Hugging Face AI integration
 ├── types.ts            # TypeScript definitions
 └── App.tsx            # Main application
 

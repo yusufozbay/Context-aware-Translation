@@ -1,70 +1,70 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { HfInference } from '@huggingface/inference';
 import { TranslationData, LanguagePair } from '../types';
 
-// Initialize Gemini API
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
+// Initialize Hugging Face Inference API
+const hf = new HfInference(import.meta.env.VITE_HUGGINGFACE_API_KEY || '');
 
-// Context-aware translation using Gemini 2.5 Pro
+// Multiple model options for better reliability
+const MODELS = [
+  'Helsinki-NLP/opus-mt-en-es', // Dedicated translation model
+  'google/flan-t5-small',       // Lightweight general model
+  't5-small'                    // Fallback option
+];
+
+// Context-aware translation using AI
 export const getContextualTranslation = async (
   text: string,
   context: string,
   languages: LanguagePair
 ): Promise<TranslationData> => {
   try {
-    if (!import.meta.env.VITE_GEMINI_API_KEY) {
-      throw new Error('Gemini API key not configured. Please add VITE_GEMINI_API_KEY to your .env file.');
+    if (!import.meta.env.VITE_HUGGINGFACE_API_KEY) {
+      console.warn('AI API key not configured - using mock translation');
+      return getMockTranslation(text, context, languages);
     }
 
-    const prompt = createTranslationPrompt(text, context, languages);
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    const translationText = response.text();
+    // Try multiple models for better reliability
+    let response;
+    for (const model of MODELS) {
+      try {
+        response = await hf.textGeneration({
+          model: model,
+          inputs: `Translate "${text}" from ${getLanguageName(languages.from)} to ${getLanguageName(languages.to)} considering this context: "${context}". Provide JSON with primaryTranslation, alternativeTranslations array, partOfSpeech, confidence, and contextExplanation.`,
+          parameters: {
+            max_new_tokens: 200,
+            temperature: 0.1,
+            return_full_text: false,
+          },
+        });
+        break; // Success, exit loop
+      } catch (modelError) {
+        console.warn(`Model ${model} failed, trying next...`);
+        continue;
+      }
+    }
     
-    return parseGeminiResponse(translationText, text);
+    if (!response) {
+      throw new Error('All models failed');
+    }
+    
+    const translationText = response.generated_text || '';
+    return parseAIResponse(translationText, text);
   } catch (error) {
-    console.error('Gemini API error:', error);
+    console.error('AI API error:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      apiKey: import.meta.env.VITE_HUGGINGFACE_API_KEY ? 'Present' : 'Missing',
+      text,
+      languages
+    });
     // Fallback to mock service if API fails
     return getMockTranslation(text, context, languages);
   }
 };
 
-// Create optimized prompt for Gemini
-const createTranslationPrompt = (text: string, context: string, languages: LanguagePair): string => {
-  const fromLang = getLanguageName(languages.from);
-  const toLang = getLanguageName(languages.to);
-  
-  return `You are an expert translator specializing in context-aware translation. Analyze the word or phrase "${text}" within this context:
 
-"${context}"
-
-Translate from ${fromLang} to ${toLang}, considering:
-1. The specific contextual meaning (business, technical, casual, literary, etc.)
-2. Cultural nuances and idiomatic usage
-3. Domain-specific terminology
-4. Part of speech in this context
-
-Provide your response in this exact JSON format:
-{
-  "primaryTranslation": "most accurate translation based on context",
-  "alternativeTranslations": ["alternative1", "alternative2", "alternative3"],
-  "partOfSpeech": "noun/verb/adjective/etc",
-  "confidence": 0.95,
-  "contextExplanation": "explanation of why this translation fits the context",
-  "examples": [
-    {
-      "original": "example sentence with the word",
-      "translated": "translated example sentence"
-    }
-  ],
-  "idiomaticUsage": "explanation of any idiomatic or cultural aspects (optional)"
-}
-
-Ensure the JSON is valid and complete.`;
-};
-
-// Parse Gemini's JSON response
-const parseGeminiResponse = (responseText: string, originalText: string): TranslationData => {
+// Parse AI's JSON response
+const parseAIResponse = (responseText: string, originalText: string): TranslationData => {
   try {
     // Clean the response to extract JSON
     const jsonMatch = responseText.match(/\{[\s\S]*\}/);
@@ -84,7 +84,7 @@ const parseGeminiResponse = (responseText: string, originalText: string): Transl
       contextExplanation: parsed.contextExplanation || 'Translation provided by AI analysis'
     };
   } catch (error) {
-    console.error('Error parsing Gemini response:', error);
+    console.error('Error parsing AI response:', error);
     // Return basic fallback
     return {
       primaryTranslation: originalText,

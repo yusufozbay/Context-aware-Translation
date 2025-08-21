@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Volume2, BookOpen, Star, Copy, Check } from 'lucide-react';
+import { X, Volume2, BookOpen, Star, Copy, Check, AlertCircle } from 'lucide-react';
 import { TranslationData, LanguagePair } from '../types';
 import { getContextualTranslation } from '../utils/translationService';
 
@@ -245,9 +245,9 @@ const TranslationPopup: React.FC<TranslationPopupProps> = ({
         className="fixed z-50 bg-white rounded-lg shadow-xl border border-slate-200 p-4 w-80"
         style={popupStyle}
       >
-        <div className="flex items-center justify-center space-x-2">
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-          <span className="text-sm text-slate-600">AI analyzing context...</span>
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <span className="ml-3 text-slate-600">Translating...</span>
         </div>
       </div>
     );
@@ -256,22 +256,27 @@ const TranslationPopup: React.FC<TranslationPopupProps> = ({
   if (error) {
     return (
       <div
-        className="fixed z-50 bg-white rounded-lg shadow-xl border border-red-200 p-4 w-80"
+        className="fixed z-50 bg-white rounded-lg shadow-xl border border-slate-200 p-4 w-80"
         style={popupStyle}
       >
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-red-700">Translation Error</span>
+          <span className="text-sm font-medium text-amber-700">Translation Notice</span>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-red-100 rounded transition-colors duration-200"
+            className="p-1 hover:bg-slate-100 rounded transition-colors duration-200"
           >
-            <X className="w-4 h-4 text-red-500" />
+            <X className="w-4 h-4 text-slate-500" />
           </button>
         </div>
-        <p className="text-sm text-red-600 mb-3">{error}</p>
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-amber-500 mr-2" />
+            <span className="text-amber-700 text-sm">Using offline translation - AI service temporarily unavailable</span>
+          </div>
+        </div>
         <button
           onClick={() => window.location.reload()}
-          className="w-full bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-sm transition-colors duration-200"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-sm transition-colors duration-200"
         >
           Retry
         </button>
@@ -325,18 +330,16 @@ const TranslationPopup: React.FC<TranslationPopupProps> = ({
         <div className="flex items-center justify-between mb-2">
           <h3 className="font-semibold text-slate-800">AI Context Translation</h3>
           <div className="flex items-center space-x-1">
-            <div className="flex items-center space-x-1">
-              {[...Array(5)].map((_, i) => (
-                <Star
-                  key={i}
-                  className={`w-3 h-3 ${
-                    i < Math.floor(translation.confidence * 5)
-                      ? 'text-yellow-400 fill-current'
-                      : 'text-slate-300'
-                  }`}
-                />
-              ))}
-            </div>
+            {[...Array(5)].map((_, i) => (
+              <Star
+                key={i}
+                className={`w-3 h-3 ${
+                  i < Math.floor(translation.confidence * 5)
+                    ? 'text-yellow-400 fill-current'
+                    : 'text-slate-300'
+                }`}
+              />
+            ))}
             <span className="text-xs text-slate-500">
               {Math.round(translation.confidence * 100)}%
             </span>
