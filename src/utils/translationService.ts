@@ -1,15 +1,11 @@
-import { HfInference } from '@huggingface/inference';
+import Groq from 'groq-sdk';
 import { TranslationData, LanguagePair } from '../types';
 
-// Initialize Hugging Face Inference API
-const hf = new HfInference(import.meta.env.VITE_HUGGINGFACE_API_KEY || '');
-
-// Multiple model options for better reliability
-const MODELS = [
-  'Helsinki-NLP/opus-mt-en-es', // Dedicated translation model
-  'google/flan-t5-small',       // Lightweight general model
-  't5-small'                    // Fallback option
-];
+// Initialize Groq API
+const groq = new Groq({
+  apiKey: import.meta.env.VITE_GROQ_API_KEY || '',
+  dangerouslyAllowBrowser: true
+});
 
 // Context-aware translation using AI
 export const getContextualTranslation = async (
@@ -18,42 +14,48 @@ export const getContextualTranslation = async (
   languages: LanguagePair
 ): Promise<TranslationData> => {
   try {
-    if (!import.meta.env.VITE_HUGGINGFACE_API_KEY) {
+    if (!import.meta.env.VITE_GROQ_API_KEY) {
       console.warn('AI API key not configured - using mock translation');
       return getMockTranslation(text, context, languages);
     }
 
-    // Try multiple models for better reliability
-    let response;
-    for (const model of MODELS) {
-      try {
-        response = await hf.textGeneration({
-          model: model,
-          inputs: `Translate "${text}" from ${getLanguageName(languages.from)} to ${getLanguageName(languages.to)} considering this context: "${context}". Provide JSON with primaryTranslation, alternativeTranslations array, partOfSpeech, confidence, and contextExplanation.`,
-          parameters: {
-            max_new_tokens: 200,
-            temperature: 0.1,
-            return_full_text: false,
-          },
-        });
-        break; // Success, exit loop
-      } catch (modelError) {
-        console.warn(`Model ${model} failed, trying next...`);
-        continue;
-      }
+    const prompt = `You are an expert translator. Translate "${text}" from ${getLanguageName(languages.from)} to ${getLanguageName(languages.to)} considering this context: "${context}".
+
+Respond with valid JSON only:
+{
+  "primaryTranslation": "most accurate translation based on context",
+  "alternativeTranslations": ["alternative1", "alternative2", "alternative3"],
+  "partOfSpeech": "noun/verb/adjective/etc",
+  "confidence": 0.95,
+  "contextExplanation": "explanation of why this translation fits the context",
+  "examples": [
+    {
+      "original": "example sentence with the word",
+      "translated": "translated example sentence"
     }
-    
-    if (!response) {
-      throw new Error('All models failed');
-    }
-    
-    const translationText = response.generated_text || '';
+  ],
+  "idiomaticUsage": "explanation of any idiomatic or cultural aspects (optional)"
+}`;
+
+    const completion = await groq.chat.completions.create({
+      messages: [
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      model: "llama3-8b-8192",
+      temperature: 0.1,
+      max_tokens: 500,
+    });
+
+    const translationText = completion.choices[0]?.message?.content || '';
     return parseAIResponse(translationText, text);
   } catch (error) {
     console.error('AI API error:', error);
     console.error('Error details:', {
       message: error instanceof Error ? error.message : 'Unknown error',
-      apiKey: import.meta.env.VITE_HUGGINGFACE_API_KEY ? 'Present' : 'Missing',
+      apiKey: import.meta.env.VITE_GROQ_API_KEY ? 'Present' : 'Missing',
       text,
       languages
     });
